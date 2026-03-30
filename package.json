@@ -4,8 +4,8 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch ./src/server.ts",
-    "start": "node /dist/server/js",
+    "start": "tsx watch ./src/server.ts",
+    "0": "node ./dist/server.js",
     "build": "tsc"
   },
   "keywords": [],

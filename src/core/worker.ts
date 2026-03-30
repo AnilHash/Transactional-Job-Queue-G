@@ -8,12 +8,11 @@ export async function claimJob(workerId: string) {
         status = 'processing',
         locked_at = NOW(),
         locked_by = $1,
-        attempts = attempts + 1,
+        attempts = attempts + 1
     WHERE id = (
         SELECT id
         FROM jobs
-        WHERE status = 'pending'
-            AND run_at <= NOW()
+        WHERE status = 'pending' AND run_at <= NOW()
         ORDER BY run_at ASC
         LIMIT 1
         FOR UPDATE SKIP LOCKED

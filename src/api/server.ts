@@ -1,6 +1,8 @@
 import Fastify from "fastify";
-import {  z } from "zod";
+import { z } from "zod";
 import { enqueue } from "../core/queue.js";
+import { request } from "node:http";
+import { getQueueStats } from "../core/stats.js";
 
 const fastify = Fastify({ logger: true });
 
@@ -14,9 +16,9 @@ const EnqueueSchema = z.object({
 fastify.post("/enqueue", async (request, response) => {
   // Validate input
   const parseResult = EnqueueSchema.safeParse(request.body);
-  
-  console.log('here',parseResult)
-  
+
+  console.log("here", parseResult);
+
   if (!parseResult.success) {
     return response.status(400).send({ error: parseResult.error.format() });
   }
@@ -34,17 +36,31 @@ fastify.post("/enqueue", async (request, response) => {
     runAt,
   });
   return {
-    success:true,
-    jobId: jobId || 'duplicate_ignored'
-  }
+    success: true,
+    jobId: jobId || "duplicate_ignored",
+  };
 });
 
-export const startApi = async ()=>{
-    try {
-        await fastify.listen({port:3000,host:'0.0.0.0'})
-        console.log('server running')
-    } catch (err) {
-        fastify.log.error(err)
-        process.exit(1)
-    }
-}
+fastify.get("/stats", async (request, reponse) => {
+  const stats = await getQueueStats();
+
+  const queueAgeSeconds = stats.oldest_job_at
+    ? Math.floor((Date.now() - new Date(stats.oldest_job_at).getTime()) / 1000)
+    : 0;
+
+  return {
+    ...stats,
+    queue_age_seconds: queueAgeSeconds,
+    status: stats.failed > 10 ? "warning" : "healthy",
+  };
+});
+
+export const startApi = async () => {
+  try {
+    await fastify.listen({ port: 3000, host: "0.0.0.0" });
+    console.log("server running");
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
+};
